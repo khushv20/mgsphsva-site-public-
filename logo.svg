@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-label="MGSPHSVA logo">
+	<defs>
+		<clipPath id="clip">
+			<circle cx="256" cy="256" r="240"/>
+		</clipPath>
+	</defs>
+	<circle cx="256" cy="256" r="240" fill="#b11818"/>
+	<g clip-path="url(#clip)">
+		<path d="M180 360c-22-26-34-60-34-96 0-13 1-25 4-36l30-48 36-24 36 8 32 28 28-44 20 8 28 28 16 20-64 64 20 20 72-64 8 8c0 68-56 144-108 164-4-36 12-52 12-52-44 28-88 12-88 12s0-16-28-48z" fill="#8d0f0f"/>
+		<path d="M252 204l24-32 12-8 28 20 4 12-44 64-32-24 20-24z" fill="#8d0f0f"/>
+	</g>
+	<text x="256" y="286" font-family="Arial Black, Arial, sans-serif" font-size="88" fill="#fff" text-anchor="middle" style="letter-spacing:2px">MGSPHSVA</text>
+	<text x="256" y="330" font-family="Arial Black, Arial, sans-serif" font-size="22" fill="#fff" text-anchor="middle">ESTD. 2016</text>
+</svg>
+
