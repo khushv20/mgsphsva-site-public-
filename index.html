@@ -20,13 +20,15 @@
 			<button class="nav-link" data-nav="home">Home</button>
 			<button class="nav-link" data-nav="hr">Members</button>
 			<button class="nav-link" data-nav="finance" data-role="admin">Finance</button>
-			<button class="nav-link" data-nav="analytics" data-role="admin">Analytics</button>
-			<button class="nav-link" data-nav="diary">Sales Diary</button>
+			<button class="nav-link" data-nav="activities" data-role="admin">Activities</button>
 			<button class="nav-link" data-nav="comms" data-role="admin">Communications</button>
 			<button class="nav-link" data-nav="public">Public</button>
 			<button class="nav-link" data-nav="my" data-role="member">My Data</button>
+			<button class="nav-link" data-nav="register" data-role="member">Register</button>
+			<button class="nav-link" data-nav="communications" data-role="member">Communications</button>
 			<label class="switch data-saver"><input type="checkbox" id="dataSaverToggle"><span>Data Saver</span></label>
 			<button class="nav-link" id="adminLoginBtn">Admin Login</button>
+			<button class="nav-link" id="memberLoginBtn">Member Login</button>
 		</nav>
 	</header>
 
@@ -36,9 +38,14 @@
 
 	<main id="home" class="section active" tabindex="-1">
 		<section class="hero">
+			<h1>Welcome to MGSPHSVA</h1>
+			<p class="subhead">Meghalaya Street Vendors Association - Digital Platform</p>
 			<div class="cta-row">
-				<button class="btn primary" data-open-auth>Sign In with OTP</button>
-				<button class="btn outline" data-scroll-to="public">Explore Public Dashboard</button>
+				<button class="btn primary" data-open-auth>Member Login</button>
+				<button class="btn outline" id="adminLoginBtn">Admin Login</button>
+			</div>
+			<div class="cta-row">
+				<button class="btn outline" data-scroll-to="public">View Public Dashboard</button>
 			</div>
 			<div class="install-cta">
 				<button class="btn install" id="installBtn">Download App</button>
@@ -147,8 +154,17 @@
 				<h3>Admin Panel</h3>
 				<div class="admin-controls">
 					<button class="btn small" id="verifySelected" disabled>Verify Selected</button>
+					<button class="btn small" id="acceptSelected" disabled>Accept Selected</button>
+					<button class="btn small outline" id="pauseSelected" disabled>Pause Selected</button>
+					<button class="btn small outline" id="removeSelected" disabled>Remove Selected</button>
 					<button class="btn small outline" id="exportMembers" disabled>Export CSV</button>
 					<small id="adminStatus" class="muted"></small>
+				</div>
+				<div class="field-row">
+					<label class="btn small outline">
+						Upload Member List (CSV)
+						<input type="file" id="uploadMembers" accept=".csv" hidden>
+					</label>
 				</div>
 				<ul id="memberTimeline" class="timeline"></ul>
 			</div>
@@ -193,64 +209,63 @@
 		</div>
 	</section>
 
-	<section id="analytics" class="section">
-		<h2>Data Analytics Dashboard (Admin)</h2>
-		<p class="muted">Admin-only market/trade data.</p>
+	<section id="activities" class="section">
+		<h2>Union Activities (Admin)</h2>
+		<p class="muted">Record union activities and generate annual reports.</p>
 		<div class="card-grid">
 			<div class="card">
-				<h3>Market & Trade Sales</h3>
-				<form id="analyticsForm" class="grid-4" novalidate>
-					<input type="text" id="aMarket" placeholder="Market" required>
-					<input type="text" id="aTrade" placeholder="Trade" required>
-					<input type="number" id="aSales" placeholder="Sales" min="0" required inputmode="numeric">
-					<button class="btn" type="submit">Save</button>
-				</form>
-				<div class="chart" id="marketTradeChart"></div>
-			</div>
-			<div class="card">
-				<h3>GDP Calculator</h3>
-				<form id="gdpForm" class="grid-3" novalidate>
-					<input type="number" id="gdpMultiplier" placeholder="Multiplier" min="0" step="0.1" required inputmode="decimal">
-					<button class="btn" type="submit">Calculate</button>
-					<div id="gdpResult" class="metric">₹0</div>
-				</form>
-			</div>
-			<div class="card">
-				<h3>Export</h3>
-				<button class="btn outline" id="exportAnalytics">Download CSV</button>
-			</div>
-		</div>
-	</section>
-
-	<section id="diary" class="section">
-		<h2>Sales Diary</h2>
-		<p class="muted">Tap big buttons. Speak totals. Save your day in seconds.</p>
-		<div class="card-grid">
-			<div class="card">
-				<h3>Quick Entry</h3>
-				<div class="field-row">
-					<label>Select Date</label>
-					<input type="date" id="diaryDate" required>
-				</div>
-				<div class="icon-grid" id="itemIcons"></div>
-				<form id="diaryForm" class="diary-form" novalidate>
-					<input type="text" id="diaryItem" placeholder="Item" required>
-					<input type="number" id="diaryAmount" placeholder="Amount (₹)" min="0" required inputmode="numeric">
-					<div class="numpad" id="numpad"></div>
+				<h3>Record Activity</h3>
+				<form id="activityForm" novalidate>
+					<div class="field-row">
+						<label>Activity Title</label>
+						<input type="text" id="activityTitle" required>
+					</div>
+					<div class="field-row">
+						<label>Activity Type</label>
+						<select id="activityType" required>
+							<option value="">Select type</option>
+							<option value="meeting">Meeting</option>
+							<option value="training">Training</option>
+							<option value="event">Event</option>
+							<option value="campaign">Campaign</option>
+							<option value="other">Other</option>
+						</select>
+					</div>
+					<div class="field-row">
+						<label>Date</label>
+						<input type="date" id="activityDate" required>
+					</div>
+					<div class="field-row">
+						<label>Description</label>
+						<textarea id="activityDescription" rows="3" required></textarea>
+					</div>
+					<div class="field-row">
+						<label>Participants Count</label>
+						<input type="number" id="activityParticipants" min="0" required>
+					</div>
 					<div class="actions">
-						<button type="button" class="btn" id="voiceBtn">Voice Input</button>
-						<button type="submit" class="btn primary">Save Entry</button>
-						<button type="button" class="btn outline" id="closeDayBtn">Close Day</button>
+						<button class="btn" type="reset">Clear</button>
+						<button class="btn primary" type="submit">Record Activity</button>
 					</div>
 				</form>
 			</div>
 			<div class="card">
-				<h3>History</h3>
-				<div class="tabs">
-					<button class="tab active" data-tab="list">List</button>
-					<button class="tab" data-tab="calendar">Calendar</button>
+				<h3>Activities List</h3>
+				<div id="activitiesTable"></div>
+			</div>
+			<div class="card">
+				<h3>Annual Report</h3>
+				<div class="field-row">
+					<label>Select Year</label>
+					<select id="reportYear">
+						<option value="2024">2024</option>
+						<option value="2023">2023</option>
+						<option value="2022">2022</option>
+					</select>
 				</div>
-				<div id="diaryHistory"></div>
+				<div class="actions">
+					<button class="btn primary" id="generateReport">Generate Annual Report</button>
+				</div>
 			</div>
 		</div>
 	</section>
@@ -276,7 +291,7 @@
 
 	<section id="public" class="section">
 		<h2>Public Dashboard</h2>
-		<p class="muted">Search by market or name to see registered vendors.</p>
+		<p class="muted">Search by market or name to see registered vendors. This is the only section accessible without login.</p>
 		<div class="card-grid">
 			<div class="card">
 				<h3>Find Vendors</h3>
@@ -305,24 +320,127 @@
 				<div id="publicList"></div>
 			</div>
 			<div class="card">
-				<h3>Real-time GDP Contribution</h3>
-				<div class="metric" id="publicGDP">₹0</div>
-				<small>Auto-updates from community sales diary.</small>
+				<h3>About MGSPHSVA</h3>
+				<p>The Meghalaya Street Vendors Association (MGSPHSVA) is dedicated to supporting and organizing street vendors across Meghalaya. Our digital platform helps manage memberships, finances, and communications efficiently.</p>
+				<p><strong>Features:</strong></p>
+				<ul>
+					<li>Member registration and management</li>
+					<li>Financial tracking and transparency</li>
+					<li>Union activities and communications</li>
+					<li>Certificate generation</li>
+					<li>Annual reporting</li>
+				</ul>
 			</div>
 		</div>
 		<div class="cta-row center">
-			<button class="btn primary" data-open-auth>Join Now</button>
+			<button class="btn primary" data-open-auth>Become a Member</button>
 			<button class="btn outline" id="shareBtn">Share</button>
 		</div>
 	</section>
 
 	<section id="my" class="section">
 		<h2>My Data</h2>
-		<p class="muted">Signed-in members can view their profile, fees, and diary.</p>
+		<p class="muted">Signed-in members can view their profile, fees, and financial ledger.</p>
 		<div class="card-grid">
 			<div class="card"><h3>Profile</h3><div id="myProfile"></div></div>
+			<div class="card"><h3>Update Details</h3><div id="updateForm"></div></div>
 			<div class="card"><h3>My Fees</h3><div id="myFees"></div></div>
-			<div class="card"><h3>My Sales Diary</h3><div id="myDiary"></div></div>
+			<div class="card"><h3>My Financial Ledger</h3><div id="myLedger"></div></div>
+		</div>
+	</section>
+
+	<section id="register" class="section">
+		<h2>Member Registration</h2>
+		<p class="muted">Register as a new member of MGSPHSVA.</p>
+		<div class="card-grid">
+			<div class="card">
+				<h3>Registration Form</h3>
+				<form id="memberRegistrationForm" novalidate>
+					<div class="field-row">
+						<label>Full Name</label>
+						<input type="text" id="regMemberName" required autocomplete="name">
+						<span class="error" data-error-for="regMemberName"></span>
+					</div>
+					<div class="field-row">
+						<label>Phone Number</label>
+						<input type="tel" id="regMemberPhone" inputmode="tel" pattern="[0-9]{10}" placeholder="10-digit" required>
+						<span class="error" data-error-for="regMemberPhone"></span>
+					</div>
+					<div class="field-row">
+						<label>Market</label>
+						<select id="regMemberMarket" required>
+							<option value="">Select market</option>
+							<option>Governer House / Assembly</option>
+							<option>GS Road</option>
+							<option>Civil / Barik</option>
+							<option>Dhankheti / Lachumiere</option>
+							<option>Laitumkhrah / Fire Brigade</option>
+							<option>Iew Mawlong</option>
+							<option>PB / Khyndai Lad / Quinton Road</option>
+							<option>Jail Road</option>
+							<option>Laban</option>
+							<option>Lachumiere & Laitumkhrah</option>
+							<option>Lumshatsgni</option>
+							<option>Malki</option>
+							<option>Motphran</option>
+							<option>Polo</option>
+							<option>Wards Lake</option>
+						</select>
+						<span class="error" data-error-for="regMemberMarket"></span>
+					</div>
+					<div class="field-row">
+						<label>Trade Type</label>
+						<input type="text" id="regMemberTrade" placeholder="Fruits, Vegetables, Clothes..." required autocomplete="organization-title">
+						<span class="error" data-error-for="regMemberTrade"></span>
+					</div>
+					<div class="field-row grid-2">
+						<div>
+							<label>Vending Since</label>
+							<input type="date" id="regVendingSince" required>
+							<span class="error" data-error-for="regVendingSince"></span>
+						</div>
+						<div>
+							<label>Membership Date</label>
+							<input type="date" id="regMembershipDate" required>
+							<span class="error" data-error-for="regMembershipDate"></span>
+						</div>
+					</div>
+					<div class="field-row grid-2">
+						<div>
+							<label>Religion</label>
+							<input type="text" id="regReligion" autocomplete="off">
+						</div>
+						<div>
+							<label>Caste</label>
+							<input type="text" id="regCaste" autocomplete="off">
+						</div>
+					</div>
+					<div class="actions">
+						<button class="btn" type="reset">Clear</button>
+						<button class="btn primary" type="submit">Submit Registration</button>
+					</div>
+				</form>
+			</div>
+			<div class="card">
+				<h3>Registration Status</h3>
+				<div id="registrationStatus"></div>
+			</div>
+		</div>
+	</section>
+
+	<section id="communications" class="section">
+		<h2>Union Communications</h2>
+		<p class="muted">View union announcements and communications.</p>
+		<div class="card-grid">
+			<div class="card">
+				<h3>Recent Communications</h3>
+				<div id="communicationsList"></div>
+			</div>
+			<div class="card">
+				<h3>Download Certificate</h3>
+				<p>Download your membership certificate.</p>
+				<button class="btn primary" id="downloadMyCertificate">Download Certificate</button>
+			</div>
 		</div>
 	</section>
 
@@ -340,20 +458,6 @@
 				</div>
 			</form>
 			<button class="modal-close" data-close-modal>&times;</button>
-		</div>
-	</div>
-
-	<!-- Admin Modal -->
-	<div class="modal" id="adminModal" aria-hidden="true" role="dialog" aria-labelledby="adminTitle">
-		<div class="modal-content">
-			<h3 id="adminTitle">Admin Login</h3>
-			<form id="adminForm" novalidate>
-				<input type="password" id="adminPin" inputmode="numeric" placeholder="Enter PIN" pattern="[0-9]{4}" required>
-				<div class="actions">
-					<button type="submit" class="btn primary">Login</button>
-				</div>
-			</form>
-			<button class="modal-close" data-close-admin>&times;</button>
 		</div>
 	</div>
 

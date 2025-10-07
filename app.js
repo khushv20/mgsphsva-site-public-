@@ -44,49 +44,767 @@
 		return { storage, nextUnionId, generateId, formatCurrency, download, formPersist, tableComponent, svgBarChart, getSettings, setSettings, dataSaverOn, compressDataUrl };
 	})();
 
-	const KEYS = { VENDORS:'vendorsDB', TXNS:'transactionsDB', ANALYTICS:'analyticsDB', DIARY:'salesDiaryDB', OTHERS:'othersDiaryDB' };
+	const KEYS = { VENDORS:'vendorsDB', TXNS:'transactionsDB', ACTIVITIES:'activitiesDB', COMMUNICATIONS:'communicationsDB' };
 
-	// Auth & Admin modules (unchanged from previous step)
-	const authModule=(function(){ let otpCode=null, lastFocused=null; function open(){ const m=document.getElementById('authModal'); lastFocused=document.activeElement; m.setAttribute('aria-hidden','false'); setTimeout(()=>document.getElementById('phone').focus(),0);} function close(){ const m=document.getElementById('authModal'); if(lastFocused&&lastFocused.focus) lastFocused.focus(); setTimeout(()=>m.setAttribute('aria-hidden','true'),0);} function sendOTP(p){ otpCode=String(Math.floor(1000+Math.random()*9000)); console.log('Simulated OTP for',p,'=>',otpCode); alert('OTP sent (simulated). Check console.'); } function verify(i){ const ok=i===otpCode; if(ok){ close(); alert('Verified! Welcome.'); } return ok; } function init(){ document.querySelectorAll('[data-open-auth]').forEach(b=>b.addEventListener('click',open)); document.querySelectorAll('[data-close-modal]').forEach(b=>b.addEventListener('click',close)); const f=document.getElementById('authForm'); utils.formPersist(f,'form_auth'); document.getElementById('sendOtp').addEventListener('click',()=>{ const ph=document.getElementById('phone'); if(!/^\d{10}$/.test(ph.value)){ const el=document.querySelector('[data-error-for="phone"]'); if(el) el.textContent='Enter 10-digit number'; return;} const el=document.querySelector('[data-error-for="phone"]'); if(el) el.textContent=''; sendOTP(ph.value); }); f.addEventListener('submit',e=>{ e.preventDefault(); const otp=document.getElementById('otp').value.trim(); if(!/^\d{4}$/.test(otp)){ alert('Enter 4-digit OTP'); return;} if(!verify(otp)) alert('Invalid OTP'); }); } return { init }; })();
-	const adminModule=(function(){ function open(){ document.getElementById('adminModal').setAttribute('aria-hidden','false'); setTimeout(()=>document.getElementById('adminPin').focus(),0);} function close(){ document.getElementById('adminModal').setAttribute('aria-hidden','true'); } function init(){ document.getElementById('adminLoginBtn').addEventListener('click',open); document.querySelector('[data-close-admin]').addEventListener('click',close); document.getElementById('adminForm').addEventListener('submit',e=>{ e.preventDefault(); const pin=document.getElementById('adminPin').value.trim(); if(pin==='1234'){ utils.setSettings({admin:true}); enable(true); close(); alert('Admin logged in'); } else alert('Invalid PIN'); }); enable(!!utils.getSettings().admin); } function enable(on){ ['verifySelected','exportMembers'].forEach(id=>{ const el=document.getElementById(id); if(el) el.disabled=!on; }); const s=document.getElementById('adminStatus'); if(s) s.textContent = on ? 'Admin mode enabled' : 'Admin mode locked'; } return { init }; })();
+	// Auth Module - OTP based for both Admin and Member
+	const authModule=(function(){ 
+		let otpCode=null, lastFocused=null, currentLoginType=null; 
+		
+		function open(loginType='member'){ 
+			currentLoginType = loginType;
+			const m=document.getElementById('authModal'); 
+			lastFocused=document.activeElement; 
+			m.setAttribute('aria-hidden','false'); 
+			document.getElementById('authTitle').textContent = loginType === 'admin' ? 'Admin Login - OTP' : 'Member Login - OTP';
+			setTimeout(()=>document.getElementById('phone').focus(),0);
+		} 
+		
+		function close(){ 
+			const m=document.getElementById('authModal'); 
+			if(lastFocused&&lastFocused.focus) lastFocused.focus(); 
+			setTimeout(()=>m.setAttribute('aria-hidden','true'),0);
+			currentLoginType = null;
+		} 
+		
+		function sendOTP(p){ 
+			otpCode=String(Math.floor(1000+Math.random()*9000)); 
+			console.log('Simulated OTP for',p,'=>',otpCode); 
+			alert('OTP sent (simulated). Check console.'); 
+		} 
+		
+		function verify(i){ 
+			const ok=i===otpCode; 
+			if(ok){ 
+				close(); 
+				if(currentLoginType === 'admin') {
+					utils.setSettings({admin:true, adminPhone: document.getElementById('phone').value});
+					adminModule.enable(true);
+					alert('Admin verified! Welcome.');
+				} else {
+					utils.setSettings({memberPhone: document.getElementById('phone').value});
+					alert('Member verified! Welcome.');
+				}
+				gateByRole();
+			} 
+			return ok; 
+		} 
+		
+		function init(){ 
+			document.querySelectorAll('[data-open-auth]').forEach(b=>b.addEventListener('click',()=>open('member'))); 
+			document.getElementById('adminLoginBtn').addEventListener('click',()=>open('admin'));
+			document.getElementById('memberLoginBtn').addEventListener('click',()=>open('member'));
+			document.querySelectorAll('[data-close-modal]').forEach(b=>b.addEventListener('click',close)); 
+			const f=document.getElementById('authForm'); 
+			utils.formPersist(f,'form_auth'); 
+			document.getElementById('sendOtp').addEventListener('click',()=>{ 
+				const ph=document.getElementById('phone'); 
+				if(!/^\d{10}$/.test(ph.value)){ 
+					const el=document.querySelector('[data-error-for="phone"]'); 
+					if(el) el.textContent='Enter 10-digit number'; 
+					return;
+				} 
+				const el=document.querySelector('[data-error-for="phone"]'); 
+				if(el) el.textContent=''; 
+				sendOTP(ph.value); 
+			}); 
+			f.addEventListener('submit',e=>{ 
+				e.preventDefault(); 
+				const otp=document.getElementById('otp').value.trim(); 
+				if(!/^\d{4}$/.test(otp)){ 
+					alert('Enter 4-digit OTP'); 
+					return;
+				} 
+				if(!verify(otp)) alert('Invalid OTP'); 
+			}); 
+		} 
+		return { init }; 
+	})();
+	
+	const adminModule=(function(){ 
+		function enable(on){ 
+			['verifySelected','acceptSelected','pauseSelected','removeSelected','exportMembers'].forEach(id=>{ 
+				const el=document.getElementById(id); 
+				if(el) el.disabled=!on; 
+			}); 
+			const s=document.getElementById('adminStatus'); 
+			if(s) s.textContent = on ? 'Admin mode enabled' : 'Admin mode locked'; 
+		} 
+		function init(){ 
+			enable(!!utils.getSettings().admin); 
+		} 
+		return { init, enable }; 
+	})();
 
-	function gateByRole(){const settings=utils.getSettings();const isAdmin=!!settings.admin;const memberPhone=settings.memberPhone;document.querySelectorAll('[data-role="admin"], #finance, #analytics, #comms').forEach(el=>{if(el.tagName==='BUTTON') el.style.display=isAdmin?'inline-block':'none'; else el.style.display=isAdmin?'block':'none';});document.querySelectorAll('[data-role="member"], #my').forEach(el=>{if(el.tagName==='BUTTON') el.style.display=memberPhone?'inline-block':'none'; else el.style.display=memberPhone?'block':'none';});}
+	function gateByRole(){
+		const settings=utils.getSettings();
+		const isAdmin=!!settings.admin;
+		const memberPhone=settings.memberPhone;
+		const isLoggedIn = isAdmin || memberPhone;
+		
+		// Show/hide navigation based on login status
+		document.querySelectorAll('.nav-link[data-nav]').forEach(el=>{
+			const navTarget = el.getAttribute('data-nav');
+			if(navTarget === 'public') {
+				el.style.display = 'inline-block'; // Always show public
+			} else if(navTarget === 'home') {
+				el.style.display = isLoggedIn ? 'none' : 'inline-block'; // Hide home when logged in
+			} else {
+				el.style.display = isLoggedIn ? 'inline-block' : 'none'; // Show other navs only when logged in
+			}
+		});
+		
+		// Show/hide sections based on role
+		document.querySelectorAll('[data-role="admin"], #finance, #activities, #comms').forEach(el=>{
+			if(el.tagName==='BUTTON') el.style.display=isAdmin?'inline-block':'none'; 
+			else el.style.display=isAdmin?'block':'none';
+		});
+		
+		document.querySelectorAll('[data-role="member"], #my, #register, #communications').forEach(el=>{
+			if(el.tagName==='BUTTON') el.style.display=memberPhone?'inline-block':'none'; 
+			else el.style.display=memberPhone?'block':'none';
+		});
+		
+		// Show/hide login buttons
+		document.getElementById('adminLoginBtn').style.display = isAdmin ? 'none' : 'inline-block';
+		document.getElementById('memberLoginBtn').style.display = memberPhone ? 'none' : 'inline-block';
+		
+		// Set default active section
+		if(!isLoggedIn) {
+			navigate('public');
+		} else if(isAdmin) {
+			navigate('hr');
+		} else {
+			navigate('my');
+		}
+	}
+
+	// Navigation function
+	function navigate(id){
+		document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+		const target = document.getElementById(id);
+		if(target) target.classList.add('active');
+		window.scrollTo({top:0,behavior:'smooth'});
+	}
 
 	// Certificate Generation
 	function generateCertificate(member){ const dateStr=new Date().toLocaleDateString('en-IN'); const html=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Evidence of Vending — ${member.memberName}</title><style> body{font-family: Arial, sans-serif; color:#111; padding:24px;} .wrap{max-width:820px;margin:0 auto;border:2px solid #9aa; padding:24px;} .head{display:flex;align-items:center;gap:16px;border-bottom:2px solid #9aa;padding-bottom:12px;margin-bottom:16px;} .head img{height:64px;width:auto} h1{font-size:22px;margin:0} .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px} .photo{width:140px;height:140px;border:1px solid #999;object-fit:cover} .signs{display:flex;justify-content:space-between;margin-top:40px} .sign{border-top:1px solid #333;padding-top:4px;min-width:180px;text-align:center} .muted{color:#555} .badge{background:#b11818;color:#fff;display:inline-block;padding:4px 10px;border-radius:999px;font-weight:700} </style></head><body><div class="wrap"><div class="head"><img src="${location.origin}/logo.svg" alt="MGSPHSVA"><div><div class="badge">MGSPHSVA</div><h1>Evidence of Vending Certificate</h1><div class="muted">Issued on ${dateStr}</div></div></div><div class="grid"><div><p><strong>Vendor Name:</strong> ${member.memberName}</p><p><strong>Unique ID:</strong> ${member.memberId}</p><p><strong>Market:</strong> ${member.memberMarket}</p><p><strong>Trade:</strong> ${member.memberTrade}</p><p><strong>Vending Since:</strong> ${member.vendingSince || '-'}</p><p><strong>Membership Date:</strong> ${member.membershipDate || '-'}</p></div><div><img class="photo" src="${member.photo || (location.origin+'/favicon.svg')}" alt="Photo"></div></div><div class="signs"><div class="sign">President, MGSPHSVA</div><div class="sign">General Secretary, MGSPHSVA</div></div></div><script>window.print()</script></body></html>`; const w=window.open('','_blank'); w.document.open(); w.document.write(html); w.document.close(); }
 
 	// HR Module
-	const hrModule=(function(){ let mediaStream; function init(){ document.querySelectorAll('.nav-link').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.nav))); document.querySelectorAll('[data-scroll-to]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.scrollTo))); const f=document.getElementById('memberForm'); utils.formPersist(f,'form_member'); const idField=document.getElementById('memberId'); idField.value=utils.nextUnionId(); f.addEventListener('reset',()=>{ idField.value=utils.nextUnionId(); hidePreview(); stopCamera(); }); f.addEventListener('submit', onSubmit); document.getElementById('startCamera').addEventListener('click', startCamera); document.getElementById('capturePhoto').addEventListener('click', capturePhoto); document.getElementById('photoUpload').addEventListener('change', onUploadPhoto); document.getElementById('verifySelected').addEventListener('click', verifySelected); document.getElementById('exportMembers').addEventListener('click', exportMembers); renderMembers(); } function navigate(id){ document.querySelectorAll('.section').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); window.scrollTo({top:0,behavior:'smooth'}); } function onSubmit(e){ e.preventDefault(); const fields=['memberId','memberName','memberMarket','memberTrade','vendingSince','membershipDate','religion','caste']; const data={}; let valid=true; fields.forEach(f=>{ const el=document.getElementById(f); const val=(el.value||'').trim(); data[f]=val; if(el.hasAttribute('required') && !val){ const err=document.querySelector(`[data-error-for="${f}"]`); if(err) err.textContent='Required'; valid=false; } else { const err=document.querySelector(`[data-error-for="${f}"]`); if(err) err.textContent=''; } }); const photo=document.getElementById('photoPreview'); if(photo && photo.src) data.photo=photo.src; if(!valid) return; const db=utils.storage.get(KEYS.VENDORS, []); db.push({ ...data, verified:false, lifecycle:[{ t:Date.now(), event:'Registered' }] }); utils.storage.set(KEYS.VENDORS, db); alert('Member added'); (/** @type {HTMLFormElement} */(e.target)).reset(); renderMembers(); stopCamera(); hidePreview(); document.getElementById('memberId').value=utils.nextUnionId(); } function renderMembers(){ const container=document.getElementById('membersTable'); const db=utils.storage.get(KEYS.VENDORS, []); utils.tableComponent(container,[ {key:'memberId',label:'ID'}, {key:'memberName',label:'Name'}, {key:'memberMarket',label:'Market'}, {key:'memberTrade',label:'Trade'}, {key:'membershipDate',label:'Member Since'}, {key:'verified',label:'Verified'}, {key:'cert',label:'Certificate', render:r=>`<button class=\"btn small\" data-cert-id=\"${r.memberId}\">Generate</button>` }, {key:'edit',label:'Edit', render:r=>`<button class=\"btn small\" data-edit-id=\"${r.memberId}\" data-role=\"admin\">Edit</button>` }, {key:'del',label:'Delete', render:r=>`<button class=\"btn small outline\" data-del-id=\"${r.memberId}\" data-role=\"admin\">Delete</button>` }, {key:'actions',label:'Actions', render:r=>`<label><input type=\"checkbox\" data-select-id=\"${r.memberId}\"> Select</label>` } ], db); container.querySelectorAll('[data-cert-id]').forEach(b=>b.addEventListener('click',()=>{ const id=b.getAttribute('data-cert-id'); const m=db.find(x=>x.memberId===id); if(m) generateCertificate(m); })); renderTimeline(); } function renderTimeline(){ const list=document.getElementById('memberTimeline'); const db=utils.storage.get(KEYS.VENDORS, []); list.innerHTML = db.slice(-6).map(m=>`<li><strong>${m.memberName}</strong> — ${m.lifecycle[m.lifecycle.length-1]?.event || 'Updated'} <small>(${new Date(m.lifecycle[m.lifecycle.length-1]?.t || Date.now()).toLocaleString()})</small></li>`).join(''); } async function startCamera(){ try{ mediaStream=await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'user' } }); const vid=document.getElementById('cameraPreview'); vid.srcObject=mediaStream; document.getElementById('photoPreview').style.display='none'; } catch(e){ alert('Camera not available. Use upload.'); } } function stopCamera(){ if(!mediaStream) return; mediaStream.getTracks().forEach(t=>t.stop()); mediaStream=null; } async function capturePhoto(){ const video=document.getElementById('cameraPreview'); if(!video||!mediaStream) return; const canvas=document.getElementById('photoCanvas'); canvas.width=video.videoWidth; canvas.height=video.videoHeight; const ctx=canvas.getContext('2d'); ctx.drawImage(video,0,0); let dataUrl=canvas.toDataURL('image/png'); dataUrl=await utils.compressDataUrl(dataUrl,640,0.6); document.getElementById('photoPreview').src=dataUrl; document.getElementById('photoPreview').style.display='block'; } function onUploadPhoto(e){ const file=e.target.files[0]; if(!file) return; const reader=new FileReader(); reader.onload=()=>{ (async()=>{ let dataUrl=reader.result; if(typeof dataUrl==='string'){ dataUrl=await utils.compressDataUrl(dataUrl,640,0.6); } document.getElementById('photoPreview').src=dataUrl; document.getElementById('photoPreview').style.display='block'; })(); }; reader.readAsDataURL(file); } function hidePreview(){ const img=document.getElementById('photoPreview'); img.src=''; img.style.display='none'; } function verifySelected(){ const ids=Array.from(document.querySelectorAll('[data-select-id]:checked')).map(i=>i.getAttribute('data-select-id')); if(!ids.length){ alert('Select at least one.'); return; } const db=utils.storage.get(KEYS.VENDORS, []); const updated=db.map(m=>ids.includes(m.memberId)?{ ...m, verified:true, lifecycle:[...(m.lifecycle||[]), { t:Date.now(), event:'Verified' }] }:m); utils.storage.set(KEYS.VENDORS, updated); renderMembers(); } function exportMembers(){ const db=utils.storage.get(KEYS.VENDORS, []); const cols=['memberId','memberName','memberMarket','memberTrade','vendingSince','membershipDate','religion','caste','verified']; const csv=[cols.join(',')].concat(db.map(m=>cols.map(c=>JSON.stringify(m[c] ?? '')).join(','))).join('\n'); utils.download('members.csv', csv); } return { init }; })();
-
-	// Finance Module (same as previous)
-	const financeModule=(function(){ function init(){ utils.formPersist(document.getElementById('ledgerForm'),'form_ledger'); document.getElementById('ledgerForm').addEventListener('submit', addTxn); utils.formPersist(document.getElementById('feesForm'),'form_fees'); document.getElementById('feesForm').addEventListener('submit', recordFee); document.getElementById('publicFees').addEventListener('change', toggleTransparency); render(); } function addTxn(e){ e.preventDefault(); const type=document.getElementById('txnType').value; const amount=Number(document.getElementById('txnAmount').value); const note=document.getElementById('txnNote').value.trim(); if(!type||!amount||!note){ setError('ledger','Fill all fields'); return;} setError('ledger',''); const db=utils.storage.get(KEYS.TXNS, []); db.push({ id:utils.generateId('TXN'), type, amount, note, t:Date.now() }); utils.storage.set(KEYS.TXNS, db); (/** @type {HTMLFormElement} */(e.target)).reset(); render(); } function recordFee(e){ e.preventDefault(); const id=document.getElementById('feeMemberId').value.trim(); const amount=Number(document.getElementById('feeAmount').value); if(!id||!amount) return; const db=utils.storage.get(KEYS.TXNS, []); db.push({ id:utils.generateId('FEE'), type:'fee', memberId:id, amount, t:Date.now() }); utils.storage.set(KEYS.TXNS, db); render(); } function toggleTransparency(e){ const a=utils.storage.get(KEYS.ANALYTICS,{ publicFees:false }); a.publicFees=!!e.target.checked; utils.storage.set(KEYS.ANALYTICS, a); render(); } function render(){ const tx=utils.storage.get(KEYS.TXNS, []); const ledgerEl=document.getElementById('ledgerTable'); utils.tableComponent(ledgerEl,[{key:'id',label:'ID'},{key:'type',label:'Type'},{key:'amount',label:'Amount',render:r=>utils.formatCurrency(r.amount)},{key:'note',label:'Note'},{key:'t',label:'Date',render:r=>new Date(r.t).toLocaleString()}], tx.filter(t=>t.type!=='fee')); const feesEl=document.getElementById('feesTable'); const publicOn=!!(utils.storage.get(KEYS.ANALYTICS,{publicFees:false}).publicFees); const fees=tx.filter(t=>t.type==='fee'); utils.tableComponent(feesEl,[{key:'memberId',label:'Member'},{key:'amount',label:'Amount',render:r=>utils.formatCurrency(r.amount)},{key:'t',label:'Date',render:r=>new Date(r.t).toLocaleDateString()},{key:'public',label:'Public',render:()=>publicOn?'Yes':'No'}], fees); const receipts=tx.filter(t=>t.type==='receipt').reduce((a,b)=>a+b.amount,0); const exp=tx.filter(t=>t.type==='expenditure').reduce((a,b)=>a+b.amount,0); utils.svgBarChart(document.getElementById('financeChart'),[['Receipts',receipts],['Expenditures',exp]]); } function setError(key,msg){ const el=document.querySelector(`[data-error-for=\"${key}\"]`); if(el) el.textContent=msg; } return { init }; })();
-
-	// Analytics Module (public chart removed generation here)
-	const analyticsModule=(function(){ function init(){ utils.formPersist(document.getElementById('analyticsForm'),'form_analytics'); document.getElementById('analyticsForm').addEventListener('submit', saveMarketTrade); document.getElementById('gdpForm').addEventListener('submit', computeGDP); document.getElementById('exportAnalytics').addEventListener('click', exportCSV); render(); } function saveMarketTrade(e){ e.preventDefault(); const market=document.getElementById('aMarket').value.trim(); const trade=document.getElementById('aTrade').value.trim(); const sales=Number(document.getElementById('aSales').value); if(!market||!trade||isNaN(sales)) return; const db=utils.storage.get(KEYS.ANALYTICS,{marketTrade:[],publicFees:false,gdpMultiplier:1}); db.marketTrade.push({ id:utils.generateId('AT'), market, trade, sales }); utils.storage.set(KEYS.ANALYTICS, db); render(); } function computeGDP(e){ e.preventDefault(); const mult=Number(document.getElementById('gdpMultiplier').value); const db=utils.storage.get(KEYS.ANALYTICS,{marketTrade:[],publicFees:false,gdpMultiplier:1}); db.gdpMultiplier=mult; utils.storage.set(KEYS.ANALYTICS, db); render(); } function currentGDP(){ const db=utils.storage.get(KEYS.ANALYTICS,{marketTrade:[],gdpMultiplier:1}); const sales=db.marketTrade.reduce((a,b)=>a+b.sales,0); return sales*(db.gdpMultiplier||1); } function render(){ const db=utils.storage.get(KEYS.ANALYTICS,{marketTrade:[],gdpMultiplier:1}); const mt=db.marketTrade; let pairs=Object.entries(mt.reduce((acc,cur)=>{ const key=`${cur.market}-${cur.trade}`; acc[key]=(acc[key]||0)+cur.sales; return acc; },{})); if(utils.dataSaverOn() && pairs.length>10) pairs=pairs.sort((a,b)=>b[1]-a[1]).slice(0,10); utils.svgBarChart(document.getElementById('marketTradeChart'), pairs); document.getElementById('gdpResult').textContent = utils.formatCurrency(currentGDP()); document.getElementById('publicGDP').textContent = utils.formatCurrency(currentGDP()); } function exportCSV(){ const db=utils.storage.get(KEYS.ANALYTICS,{marketTrade:[],gdpMultiplier:1}); const cols=['id','market','trade','sales']; const csv=['id,market,trade,sales'].concat(db.marketTrade.map(m=>cols.map(c=>JSON.stringify(m[c] ?? '')).join(','))).join('\n'); utils.download('analytics.csv', csv); } return { init, currentGDP }; })();
-
-	// Sales Diary with date selection and Others master
-	const salesDiaryModule=(function(){ const icons=[ {name:'Fruits', svg:'<circle cx="18" cy="18" r="14" fill="#d9480f" />'}, {name:'Vegetables', svg:'<rect x="6" y="6" width="24" height="24" rx="6" fill="#2a9d8f" />'}, {name:'Clothes', svg:'<path d="M6 10 L18 6 L30 10 L28 30 L8 30 Z" fill="#4361ee" />'}, {name:'Shoes', svg:'<path d="M6 24 C14 26, 22 18, 30 22 L30 30 L6 30 Z" fill="#9b2226" />'}, {name:'Tea', svg:'<rect x="8" y="10" width="20" height="16" rx="4" fill="#8d5524" /><path d="M28 14 Q34 16 30 20" stroke="#8d5524" fill="none" stroke-width="2" />'}, {name:'Other', svg:'<path d="M6 18 H30 M18 6 V30" stroke="#ffffff" stroke-width="3" />'} ];
-		function init(){ const dateInput=document.getElementById('diaryDate'); const s=utils.getSettings(); dateInput.value = s.diaryDate || new Date().toISOString().slice(0,10); dateInput.addEventListener('change',()=>{ utils.setSettings({ diaryDate: dateInput.value }); renderHistory(currentMode()); }); utils.formPersist(document.getElementById('diaryForm'),'form_diary'); renderIcons(); renderNumpad(); document.getElementById('diaryForm').addEventListener('submit', saveEntry); document.getElementById('voiceBtn').addEventListener('click', voiceInput); document.getElementById('closeDayBtn').addEventListener('click', closeDay); renderHistory('list'); document.querySelectorAll('#diary .tab').forEach(t=>t.addEventListener('click',()=>{ document.querySelectorAll('#diary .tab').forEach(x=>x.classList.remove('active')); t.classList.add('active'); renderHistory(t.dataset.tab); })); }
-		function currentDate(){ return utils.getSettings().diaryDate || new Date().toISOString().slice(0,10); }
-		function renderIcons(){ const wrap=document.getElementById('itemIcons'); wrap.innerHTML = icons.map(i=>`<button type=\"button\" class=\"icon-btn\" data-item=\"${i.name}\"><svg viewBox=\"0 0 36 36\" aria-hidden=\"true\">${i.svg}</svg><small>${i.name}</small></button>`).join(''); wrap.querySelectorAll('[data-item]').forEach(btn=>btn.addEventListener('click',()=>{ const name=btn.getAttribute('data-item'); document.getElementById('diaryItem').value = name==='Other' ? '' : name; document.getElementById('diaryItem').placeholder = name==='Other' ? 'Describe item' : 'Item'; })); }
-		function renderNumpad(){ const pad=document.getElementById('numpad'); const keys=['7','8','9','4','5','6','1','2','3','0','00','C']; pad.innerHTML = keys.map(k=>`<button type=\"button\" class=\"btn\">${k}</button>`).join(''); pad.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ const input=document.getElementById('diaryAmount'); if(b.textContent==='C'){ input.value=''; return;} input.value = String(input.value||'') + b.textContent; })); }
-		function voiceInput(){ const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR){ alert('Voice not supported on this device.'); return;} const rec=new SR(); rec.lang='en-IN'; rec.onresult=e=>{ const text=e.results[0][0].transcript; const amt=parseInt(text.replace(/\D/g,''),10); if(!isNaN(amt)) document.getElementById('diaryAmount').value=String(amt); else alert('Say the amount clearly'); }; rec.start(); }
-		function saveEntry(e){ e.preventDefault(); const item=document.getElementById('diaryItem').value.trim(); const amount=Number(document.getElementById('diaryAmount').value); const date=currentDate(); if(!item || isNaN(amount)) return; const db=utils.storage.get(KEYS.DIARY, []); db.push({ id:utils.generateId('SD'), item, amount, date, t:Date.now() }); utils.storage.set(KEYS.DIARY, db);
-			if (item && !['Fruits','Vegetables','Clothes','Shoes','Tea'].includes(item)) {
-				const others=utils.storage.get(KEYS.OTHERS, []); others.push({ id:utils.generateId('OT'), item, amount, date, t:Date.now() }); utils.storage.set(KEYS.OTHERS, others);
-			}
-			(/** @type {HTMLFormElement} */(e.target)).reset(); renderHistory(currentMode()); const a=utils.storage.get(KEYS.ANALYTICS,{ marketTrade:[], gdpMultiplier:1 }); a.marketTrade.push({ id:utils.generateId('AT'), market:'Diary', trade:item, sales:amount }); utils.storage.set(KEYS.ANALYTICS, a); document.getElementById('publicGDP').textContent = utils.formatCurrency(analyticsModule.currentGDP()); }
-		function currentMode(){ return document.querySelector('#diary .tab.active')?.dataset.tab || 'list'; }
-		function renderHistory(mode){ const container=document.getElementById('diaryHistory'); const db=utils.storage.get(KEYS.DIARY, []); const date=currentDate(); const day=db.filter(r=>r.date===date); if(mode==='calendar'){ const byDate=db.reduce((acc,cur)=>{ (acc[cur.date]=acc[cur.date]||[]).push(cur); return acc; },{}); container.innerHTML = Object.entries(byDate).map(([d,rows])=>`<div class=\"card\"><h4>${d}</h4>${rows.map(r=>`<div>${r.item} — <strong>${utils.formatCurrency(r.amount)}</strong></div>`).join('')}</div>`).join(''); } else { utils.tableComponent(container,[{key:'item',label:'Item'},{key:'amount',label:'Amount',render:r=>utils.formatCurrency(r.amount)},{key:'t',label:'Time',render:r=>new Date(r.t).toLocaleTimeString()}], day.slice().reverse()); } }
-		function closeDay(){ const tomorrow=new Date(new Date(currentDate()).getTime()+86400000).toISOString().slice(0,10); utils.setSettings({ diaryDate: tomorrow }); const input=document.getElementById('diaryDate'); input.value=tomorrow; renderHistory(currentMode()); alert('Day closed. You can start logging for '+tomorrow); }
-		return { init };
+	const hrModule=(function(){ 
+		let mediaStream; 
+		function init(){ 
+			document.querySelectorAll('.nav-link').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.nav))); 
+			document.querySelectorAll('[data-scroll-to]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.scrollTo))); 
+			const f=document.getElementById('memberForm'); 
+			utils.formPersist(f,'form_member'); 
+			const idField=document.getElementById('memberId'); 
+			idField.value=utils.nextUnionId(); 
+			f.addEventListener('reset',()=>{ idField.value=utils.nextUnionId(); hidePreview(); stopCamera(); }); 
+			f.addEventListener('submit', onSubmit); 
+			document.getElementById('startCamera').addEventListener('click', startCamera); 
+			document.getElementById('capturePhoto').addEventListener('click', capturePhoto); 
+			document.getElementById('photoUpload').addEventListener('change', onUploadPhoto); 
+			document.getElementById('verifySelected').addEventListener('click', verifySelected); 
+			document.getElementById('acceptSelected').addEventListener('click', acceptSelected); 
+			document.getElementById('pauseSelected').addEventListener('click', pauseSelected); 
+			document.getElementById('removeSelected').addEventListener('click', removeSelected); 
+			document.getElementById('exportMembers').addEventListener('click', exportMembers); 
+			document.getElementById('uploadMembers').addEventListener('change', uploadMembers); 
+			renderMembers(); 
+		} 
+		function onSubmit(e){ 
+			e.preventDefault(); 
+			const fields=['memberId','memberName','memberMarket','memberTrade','vendingSince','membershipDate','religion','caste']; 
+			const data={}; 
+			let valid=true; 
+			fields.forEach(f=>{ 
+				const el=document.getElementById(f); 
+				const val=(el.value||'').trim(); 
+				data[f]=val; 
+				if(el.hasAttribute('required') && !val){ 
+					const err=document.querySelector(`[data-error-for="${f}"]`); 
+					if(err) err.textContent='Required'; 
+					valid=false; 
+				} else { 
+					const err=document.querySelector(`[data-error-for="${f}"]`); 
+					if(err) err.textContent=''; 
+				} 
+			}); 
+			const photo=document.getElementById('photoPreview'); 
+			if(photo && photo.src) data.photo=photo.src; 
+			if(!valid) return; 
+			const db=utils.storage.get(KEYS.VENDORS, []); 
+			db.push({ ...data, verified:false, lifecycle:[{ t:Date.now(), event:'Registered' }] }); 
+			utils.storage.set(KEYS.VENDORS, db); 
+			alert('Member added'); 
+			(/** @type {HTMLFormElement} */(e.target)).reset(); 
+			renderMembers(); 
+			stopCamera(); 
+			hidePreview(); 
+			document.getElementById('memberId').value=utils.nextUnionId(); 
+		} 
+		function renderMembers(){ 
+			const container=document.getElementById('membersTable'); 
+			const db=utils.storage.get(KEYS.VENDORS, []); 
+			utils.tableComponent(container,[ 
+				{key:'memberId',label:'ID'}, 
+				{key:'memberName',label:'Name'}, 
+				{key:'memberMarket',label:'Market'}, 
+				{key:'memberTrade',label:'Trade'}, 
+				{key:'membershipDate',label:'Member Since'}, 
+				{key:'status',label:'Status', render:r=>r.status || 'pending'}, 
+				{key:'cert',label:'Certificate', render:r=>`<button class=\"btn small\" data-cert-id=\"${r.memberId}\">Generate</button>` }, 
+				{key:'edit',label:'Edit', render:r=>`<button class=\"btn small\" data-edit-id=\"${r.memberId}\" data-role=\"admin\">Edit</button>` }, 
+				{key:'del',label:'Delete', render:r=>`<button class=\"btn small outline\" data-del-id=\"${r.memberId}\" data-role=\"admin\">Delete</button>` }, 
+				{key:'actions',label:'Actions', render:r=>`<label><input type=\"checkbox\" data-select-id=\"${r.memberId}\"> Select</label>` } 
+			], db); 
+			container.querySelectorAll('[data-cert-id]').forEach(b=>b.addEventListener('click',()=>{ 
+				const id=b.getAttribute('data-cert-id'); 
+				const m=db.find(x=>x.memberId===id); 
+				if(m) generateCertificate(m); 
+			})); 
+			renderTimeline(); 
+		} 
+		function renderTimeline(){ 
+			const list=document.getElementById('memberTimeline'); 
+			const db=utils.storage.get(KEYS.VENDORS, []); 
+			list.innerHTML = db.slice(-6).map(m=>`<li><strong>${m.memberName}</strong> — ${m.lifecycle[m.lifecycle.length-1]?.event || 'Updated'} <small>(${new Date(m.lifecycle[m.lifecycle.length-1]?.t || Date.now()).toLocaleString()})</small></li>`).join(''); 
+		} 
+		async function startCamera(){ 
+			try{ 
+				mediaStream=await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'user' } }); 
+				const vid=document.getElementById('cameraPreview'); 
+				vid.srcObject=mediaStream; 
+				document.getElementById('photoPreview').style.display='none'; 
+			} catch(e){ 
+				alert('Camera not available. Use upload.'); 
+			} 
+		} 
+		function stopCamera(){ 
+			if(!mediaStream) return; 
+			mediaStream.getTracks().forEach(t=>t.stop()); 
+			mediaStream=null; 
+		} 
+		async function capturePhoto(){ 
+			const video=document.getElementById('cameraPreview'); 
+			if(!video||!mediaStream) return; 
+			const canvas=document.getElementById('photoCanvas'); 
+			canvas.width=video.videoWidth; 
+			canvas.height=video.videoHeight; 
+			const ctx=canvas.getContext('2d'); 
+			ctx.drawImage(video,0,0); 
+			let dataUrl=canvas.toDataURL('image/png'); 
+			dataUrl=await utils.compressDataUrl(dataUrl,640,0.6); 
+			document.getElementById('photoPreview').src=dataUrl; 
+			document.getElementById('photoPreview').style.display='block'; 
+		} 
+		function onUploadPhoto(e){ 
+			const file=e.target.files[0]; 
+			if(!file) return; 
+			const reader=new FileReader(); 
+			reader.onload=()=>{ 
+				(async()=>{ 
+					let dataUrl=reader.result; 
+					if(typeof dataUrl==='string'){ 
+						dataUrl=await utils.compressDataUrl(dataUrl,640,0.6); 
+					} 
+					document.getElementById('photoPreview').src=dataUrl; 
+					document.getElementById('photoPreview').style.display='block'; 
+				})(); 
+			}; 
+			reader.readAsDataURL(file); 
+		} 
+		function hidePreview(){ 
+			const img=document.getElementById('photoPreview'); 
+			img.src=''; 
+			img.style.display='none'; 
+		} 
+		function verifySelected(){ 
+			const ids=Array.from(document.querySelectorAll('[data-select-id]:checked')).map(i=>i.getAttribute('data-select-id')); 
+			if(!ids.length){ 
+				alert('Select at least one.'); 
+				return; 
+			} 
+			const db=utils.storage.get(KEYS.VENDORS, []); 
+			const updated=db.map(m=>ids.includes(m.memberId)?{ ...m, verified:true, lifecycle:[...(m.lifecycle||[]), { t:Date.now(), event:'Verified' }] }:m); 
+			utils.storage.set(KEYS.VENDORS, updated); 
+			renderMembers(); 
+		} 
+		function acceptSelected(){ 
+			const ids=Array.from(document.querySelectorAll('[data-select-id]:checked')).map(i=>i.getAttribute('data-select-id')); 
+			if(!ids.length){ alert('Select at least one.'); return; } 
+			const db=utils.storage.get(KEYS.VENDORS, []); 
+			const updated=db.map(m=>ids.includes(m.memberId)?{ ...m, status:'active', lifecycle:[...(m.lifecycle||[]), { t:Date.now(), event:'Accepted' }] }:m); 
+			utils.storage.set(KEYS.VENDORS, updated); 
+			renderMembers(); 
+		} 
+		function pauseSelected(){ 
+			const ids=Array.from(document.querySelectorAll('[data-select-id]:checked')).map(i=>i.getAttribute('data-select-id')); 
+			if(!ids.length){ alert('Select at least one.'); return; } 
+			const db=utils.storage.get(KEYS.VENDORS, []); 
+			const updated=db.map(m=>ids.includes(m.memberId)?{ ...m, status:'paused', lifecycle:[...(m.lifecycle||[]), { t:Date.now(), event:'Paused' }] }:m); 
+			utils.storage.set(KEYS.VENDORS, updated); 
+			renderMembers(); 
+		} 
+		function removeSelected(){ 
+			const ids=Array.from(document.querySelectorAll('[data-select-id]:checked')).map(i=>i.getAttribute('data-select-id')); 
+			if(!ids.length){ alert('Select at least one.'); return; } 
+			if(!confirm('Are you sure you want to remove selected members?')) return; 
+			const db=utils.storage.get(KEYS.VENDORS, []); 
+			const updated=db.filter(m=>!ids.includes(m.memberId)); 
+			utils.storage.set(KEYS.VENDORS, updated); 
+			renderMembers(); 
+		} 
+		function uploadMembers(e){ 
+			const file=e.target.files[0]; 
+			if(!file) return; 
+			const reader=new FileReader(); 
+			reader.onload=()=>{ 
+				const csv=reader.result; 
+				const lines=csv.split('\n'); 
+				const headers=lines[0].split(',').map(h=>h.trim().replace(/"/g,'')); 
+				const db=utils.storage.get(KEYS.VENDORS, []); 
+				for(let i=1;i<lines.length;i++){ 
+					const values=lines[i].split(',').map(v=>v.trim().replace(/"/g,'')); 
+					if(values.length>=headers.length){ 
+						const member={}; 
+						headers.forEach((h,idx)=>{ 
+							if(values[idx]) member[h]=values[idx]; 
+						}); 
+						if(member.memberName){ 
+							member.memberId=member.memberId || utils.nextUnionId(); 
+							member.status=member.status || 'pending'; 
+							member.lifecycle=[{ t:Date.now(), event:'Uploaded' }]; 
+							db.push(member); 
+						} 
+					} 
+				} 
+				utils.storage.set(KEYS.VENDORS, db); 
+				renderMembers(); 
+				alert('Members uploaded successfully'); 
+			}; 
+			reader.readAsText(file); 
+		} 
+		function exportMembers(){ 
+			const db=utils.storage.get(KEYS.VENDORS, []); 
+			const cols=['memberId','memberName','memberMarket','memberTrade','vendingSince','membershipDate','religion','caste','status']; 
+			const csv=[cols.join(',')].concat(db.map(m=>cols.map(c=>JSON.stringify(m[c] ?? '')).join(','))).join('\n'); 
+			utils.download('members.csv', csv); 
+		} 
+		return { init }; 
 	})();
 
-	const commsModule=(function(){ function init(){ document.getElementById('waForm').addEventListener('submit', openWhatsApp); renderBroadcast(); document.getElementById('shareBtn').addEventListener('click', shareSite); } function openWhatsApp(e){ e.preventDefault(); const msg=encodeURIComponent(document.getElementById('waTemplate').value+' #'+document.getElementById('waGroup').value); const url=`https://wa.me/?text=${msg}`; window.open(url,'_blank'); } function renderBroadcast(){ const list=document.getElementById('broadcastList'); const vendors=utils.storage.get(KEYS.VENDORS, []); const groups=vendors.reduce((acc,v)=>{ const k=v.memberMarket||'Unknown'; (acc[k]=acc[k]||[]).push(v); return acc; },{}); list.innerHTML = Object.entries(groups).map(([g,vs])=>`<div><strong>${g}</strong> — ${vs.length} members</div>`).join(''); } function shareSite(){ if(navigator.share){ navigator.share({ title:'MGSPHSVA', text:'Support Meghalaya Street Vendors', url:location.href }).catch(()=>{}); } else { alert('Copy this link and share: '+location.href); } } return { init }; })();
+	// Finance Module
+	const financeModule=(function(){ 
+		function init(){ 
+			utils.formPersist(document.getElementById('ledgerForm'),'form_ledger'); 
+			document.getElementById('ledgerForm').addEventListener('submit', addTxn); 
+			utils.formPersist(document.getElementById('feesForm'),'form_fees'); 
+			document.getElementById('feesForm').addEventListener('submit', recordFee); 
+			document.getElementById('publicFees').addEventListener('change', toggleTransparency); 
+			render(); 
+		} 
+		function addTxn(e){ 
+			e.preventDefault(); 
+			const type=document.getElementById('txnType').value; 
+			const amount=Number(document.getElementById('txnAmount').value); 
+			const note=document.getElementById('txnNote').value.trim(); 
+			if(!type||!amount||!note){ setError('ledger','Fill all fields'); return;} 
+			setError('ledger',''); 
+			const db=utils.storage.get(KEYS.TXNS, []); 
+			db.push({ id:utils.generateId('TXN'), type, amount, note, t:Date.now() }); 
+			utils.storage.set(KEYS.TXNS, db); 
+			(/** @type {HTMLFormElement} */(e.target)).reset(); 
+			render(); 
+		} 
+		function recordFee(e){ 
+			e.preventDefault(); 
+			const id=document.getElementById('feeMemberId').value.trim(); 
+			const amount=Number(document.getElementById('feeAmount').value); 
+			if(!id||!amount) return; 
+			const db=utils.storage.get(KEYS.TXNS, []); 
+			db.push({ id:utils.generateId('FEE'), type:'fee', memberId:id, amount, t:Date.now() }); 
+			utils.storage.set(KEYS.TXNS, db); 
+			render(); 
+		} 
+		function toggleTransparency(e){ 
+			const settings=utils.getSettings(); 
+			settings.publicFees=!!e.target.checked; 
+			utils.setSettings(settings); 
+			render(); 
+		} 
+		function render(){ 
+			const tx=utils.storage.get(KEYS.TXNS, []); 
+			const ledgerEl=document.getElementById('ledgerTable'); 
+			utils.tableComponent(ledgerEl,[{key:'id',label:'ID'},{key:'type',label:'Type'},{key:'amount',label:'Amount',render:r=>utils.formatCurrency(r.amount)},{key:'note',label:'Note'},{key:'t',label:'Date',render:r=>new Date(r.t).toLocaleString()}], tx.filter(t=>t.type!=='fee')); 
+			const feesEl=document.getElementById('feesTable'); 
+			const settings=utils.getSettings(); 
+			const publicOn=!!settings.publicFees; 
+			const fees=tx.filter(t=>t.type==='fee'); 
+			utils.tableComponent(feesEl,[{key:'memberId',label:'Member'},{key:'amount',label:'Amount',render:r=>utils.formatCurrency(r.amount)},{key:'t',label:'Date',render:r=>new Date(r.t).toLocaleDateString()},{key:'public',label:'Public',render:()=>publicOn?'Yes':'No'}], fees); 
+			const receipts=tx.filter(t=>t.type==='receipt').reduce((a,b)=>a+b.amount,0); 
+			const exp=tx.filter(t=>t.type==='expenditure').reduce((a,b)=>a+b.amount,0); 
+			utils.svgBarChart(document.getElementById('financeChart'),[['Receipts',receipts],['Expenditures',exp]]); 
+		} 
+		function setError(key,msg){ const el=document.querySelector(`[data-error-for=\"${key}\"]`); if(el) el.textContent=msg; } 
+		return { init }; 
+	})();
+
+
+
+	const commsModule=(function(){ 
+		function init(){ 
+			document.getElementById('waForm').addEventListener('submit', openWhatsApp); 
+			renderBroadcast(); 
+			document.getElementById('shareBtn').addEventListener('click', shareSite); 
+		} 
+		function openWhatsApp(e){ 
+			e.preventDefault(); 
+			const message = document.getElementById('waText').value.trim();
+			const group = document.getElementById('waGroup').value.trim();
+			if(!message || !group) {
+				alert('Please fill in both message and group fields');
+				return;
+			}
+			
+			// Save communication to database
+			const communications = utils.storage.get(KEYS.COMMUNICATIONS, []);
+			communications.push({
+				id: utils.generateId('COMM'),
+				title: `Message to ${group}`,
+				message: message,
+				group: group,
+				date: new Date().toISOString().slice(0,10),
+				t: Date.now()
+			});
+			utils.storage.set(KEYS.COMMUNICATIONS, communications);
+			
+			const msg=encodeURIComponent(message+' #'+group); 
+			const url=`https://wa.me/?text=${msg}`; 
+			window.open(url,'_blank'); 
+			
+			// Clear form
+			document.getElementById('waText').value = '';
+			document.getElementById('waGroup').value = '';
+		} 
+		function renderBroadcast(){ 
+			const list=document.getElementById('broadcastList'); 
+			const vendors=utils.storage.get(KEYS.VENDORS, []); 
+			const groups=vendors.reduce((acc,v)=>{ const k=v.memberMarket||'Unknown'; (acc[k]=acc[k]||[]).push(v); return acc; },{}); 
+			list.innerHTML = Object.entries(groups).map(([g,vs])=>`<div><strong>${g}</strong> — ${vs.length} members</div>`).join(''); 
+		} 
+		function shareSite(){ 
+			if(navigator.share){ 
+				navigator.share({ title:'MGSPHSVA', text:'Support Meghalaya Street Vendors', url:location.href }).catch(()=>{}); 
+			} else { 
+				alert('Copy this link and share: '+location.href); 
+			} 
+		} 
+		return { init }; 
+	})();
+
+	// Activities Module
+	const activitiesModule=(function(){ 
+		function init(){ 
+			utils.formPersist(document.getElementById('activityForm'),'form_activity'); 
+			document.getElementById('activityForm').addEventListener('submit', addActivity); 
+			document.getElementById('generateReport').addEventListener('click', generateAnnualReport); 
+			render(); 
+		} 
+		function addActivity(e){ 
+			e.preventDefault(); 
+			const title=document.getElementById('activityTitle').value.trim(); 
+			const type=document.getElementById('activityType').value; 
+			const date=document.getElementById('activityDate').value; 
+			const description=document.getElementById('activityDescription').value.trim(); 
+			const participants=Number(document.getElementById('activityParticipants').value); 
+			if(!title||!type||!date||!description||isNaN(participants)){ 
+				alert('Fill all fields'); 
+				return;
+			} 
+			const db=utils.storage.get(KEYS.ACTIVITIES, []); 
+			db.push({ id:utils.generateId('ACT'), title, type, date, description, participants, t:Date.now() }); 
+			utils.storage.set(KEYS.ACTIVITIES, db); 
+			(/** @type {HTMLFormElement} */(e.target)).reset(); 
+			render(); 
+		} 
+		function render(){ 
+			const activities=utils.storage.get(KEYS.ACTIVITIES, []); 
+			utils.tableComponent(document.getElementById('activitiesTable'),[
+				{key:'title',label:'Title'},
+				{key:'type',label:'Type'},
+				{key:'date',label:'Date'},
+				{key:'participants',label:'Participants'},
+				{key:'t',label:'Recorded',render:r=>new Date(r.t).toLocaleDateString()}
+			], activities.slice().reverse()); 
+		} 
+		function generateAnnualReport(){ 
+			const year=document.getElementById('reportYear').value; 
+			const activities=utils.storage.get(KEYS.ACTIVITIES, []).filter(a=>a.date.startsWith(year)); 
+			const vendors=utils.storage.get(KEYS.VENDORS, []); 
+			const transactions=utils.storage.get(KEYS.TXNS, []).filter(t=>new Date(t.t).getFullYear()==year); 
+			const receipts=transactions.filter(t=>t.type==='receipt').reduce((a,b)=>a+b.amount,0); 
+			const expenditures=transactions.filter(t=>t.type==='expenditure').reduce((a,b)=>a+b.amount,0); 
+			const totalParticipants=activities.reduce((a,b)=>a+b.participants,0); 
+			const report=`MGSPHSVA Annual Report ${year}\n\n`+
+				`MEMBERSHIP:\n`+
+				`Total Members: ${vendors.length}\n`+
+				`New Members: ${vendors.filter(v=>v.membershipDate?.startsWith(year)).length}\n\n`+
+				`ACTIVITIES:\n`+
+				`Total Activities: ${activities.length}\n`+
+				`Total Participants: ${totalParticipants}\n`+
+				`Meetings: ${activities.filter(a=>a.type==='meeting').length}\n`+
+				`Trainings: ${activities.filter(a=>a.type==='training').length}\n`+
+				`Events: ${activities.filter(a=>a.type==='event').length}\n\n`+
+				`FINANCES:\n`+
+				`Total Receipts: ${utils.formatCurrency(receipts)}\n`+
+				`Total Expenditures: ${utils.formatCurrency(expenditures)}\n`+
+				`Net Balance: ${utils.formatCurrency(receipts-expenditures)}\n\n`+
+				`ACTIVITY DETAILS:\n`+
+				activities.map(a=>`${a.date}: ${a.title} (${a.type}) - ${a.participants} participants`).join('\n'); 
+			utils.download(`MGSPHSVA_Annual_Report_${year}.txt`, report); 
+		} 
+		return { init }; 
+	})();
+
+	// Member Registration Module
+	const memberRegistrationModule=(function(){ 
+		function init(){ 
+			utils.formPersist(document.getElementById('memberRegistrationForm'),'form_member_registration'); 
+			document.getElementById('memberRegistrationForm').addEventListener('submit', submitRegistration); 
+			renderRegistrationStatus(); 
+		} 
+		function submitRegistration(e){ 
+			e.preventDefault(); 
+			const fields=['regMemberName','regMemberPhone','regMemberMarket','regMemberTrade','regVendingSince','regMembershipDate','regReligion','regCaste']; 
+			const data={}; 
+			let valid=true; 
+			fields.forEach(f=>{ 
+				const el=document.getElementById(f); 
+				const val=(el.value||'').trim(); 
+				const fieldName = f.replace('reg', '').replace(/([A-Z])/g, ' $1').toLowerCase();
+				data[f.replace('reg', '')] = val; 
+				if(el.hasAttribute('required') && !val){ 
+					const err=document.querySelector(`[data-error-for="${f}"]`); 
+					if(err) err.textContent=`${fieldName} is required`; 
+					valid=false; 
+				} else { 
+					const err=document.querySelector(`[data-error-for="${f}"]`); 
+					if(err) err.textContent=''; 
+				} 
+			}); 
+			if(!valid) return; 
+			const db=utils.storage.get(KEYS.VENDORS, []); 
+			// Check if phone already exists
+			if(db.find(m => m.memberPhone === data.memberPhone)) {
+				alert('Phone number already registered');
+				return;
+			}
+			data.memberId = utils.nextUnionId();
+			data.status = 'pending';
+			data.lifecycle = [{ t:Date.now(), event:'Registration Submitted' }]; 
+			db.push(data); 
+			utils.storage.set(KEYS.VENDORS, db); 
+			alert('Registration submitted successfully! Your application is pending admin approval.'); 
+			(/** @type {HTMLFormElement} */(e.target)).reset(); 
+			renderRegistrationStatus(); 
+		} 
+		function renderRegistrationStatus(){ 
+			const settings = utils.getSettings();
+			const memberPhone = settings.memberPhone;
+			if(!memberPhone) {
+				document.getElementById('registrationStatus').innerHTML = '<p>Please login to view registration status.</p>';
+				return;
+			}
+			const vendors = utils.storage.get(KEYS.VENDORS, []); 
+			const member = vendors.find(v => v.memberPhone === memberPhone); 
+			if(member) {
+				const status = member.status || 'pending';
+				const statusColor = status === 'active' ? 'green' : status === 'paused' ? 'orange' : 'gray';
+				document.getElementById('registrationStatus').innerHTML = `
+					<p><strong>Status:</strong> <span style="color: ${statusColor}">${status.toUpperCase()}</span></p>
+					<p><strong>Member ID:</strong> ${member.memberId}</p>
+					<p><strong>Registration Date:</strong> ${new Date(member.lifecycle[0]?.t || Date.now()).toLocaleDateString()}</p>
+				`;
+			} else {
+				document.getElementById('registrationStatus').innerHTML = '<p>No registration found for this phone number.</p>';
+			}
+		} 
+		return { init }; 
+	})();
+
+	// Member Communications Module
+	const memberCommunicationsModule=(function(){ 
+		function init(){ 
+			document.getElementById('downloadMyCertificate').addEventListener('click', downloadMyCertificate); 
+			renderCommunications(); 
+		} 
+		function renderCommunications(){ 
+			const communications = utils.storage.get(KEYS.COMMUNICATIONS, []); 
+			const container = document.getElementById('communicationsList'); 
+			if(communications.length === 0) {
+				container.innerHTML = '<p>No communications available.</p>';
+				return;
+			}
+			utils.tableComponent(container, [
+				{key: 'title', label: 'Title'},
+				{key: 'message', label: 'Message'},
+				{key: 'date', label: 'Date'},
+				{key: 't', label: 'Sent', render: r => new Date(r.t).toLocaleDateString()}
+			], communications.slice().reverse()); 
+		} 
+		function downloadMyCertificate(){ 
+			const settings = utils.getSettings();
+			const memberPhone = settings.memberPhone;
+			if(!memberPhone) {
+				alert('Please login to download certificate');
+				return;
+			}
+			const vendors = utils.storage.get(KEYS.VENDORS, []); 
+			const member = vendors.find(v => v.memberPhone === memberPhone); 
+			if(member) {
+				generateCertificate(member);
+			} else {
+				alert('Member not found');
+			}
+		} 
+		return { init }; 
+	})();
+
+	// Public filters initialization
+	function publicFiltersInit(){
+		document.getElementById('publicFilterBtn').addEventListener('click', () => {
+			const market = document.getElementById('publicMarket').value;
+			const search = document.getElementById('publicSearch').value.toLowerCase();
+			const vendors = utils.storage.get(KEYS.VENDORS, []);
+			
+			let filtered = vendors.filter(v => {
+				const marketMatch = !market || v.memberMarket === market;
+				const searchMatch = !search || v.memberName.toLowerCase().includes(search);
+				return marketMatch && searchMatch;
+			});
+			
+			const container = document.getElementById('publicList');
+			utils.tableComponent(container, [
+				{key: 'memberName', label: 'Name'},
+				{key: 'memberMarket', label: 'Market'},
+				{key: 'memberTrade', label: 'Trade'},
+				{key: 'membershipDate', label: 'Member Since'}
+			], filtered);
+		});
+	}
+
+	// My Data initialization
+	function myDataInit(){
+		function renderMyData(){
+			const settings = utils.getSettings();
+			const memberPhone = settings.memberPhone;
+			if(!memberPhone) return;
+			
+			const vendors = utils.storage.get(KEYS.VENDORS, []);
+			const member = vendors.find(v => v.memberPhone === memberPhone);
+			
+			if(member) {
+				document.getElementById('myProfile').innerHTML = `
+					<p><strong>Name:</strong> ${member.memberName}</p>
+					<p><strong>ID:</strong> ${member.memberId}</p>
+					<p><strong>Market:</strong> ${member.memberMarket}</p>
+					<p><strong>Trade:</strong> ${member.memberTrade}</p>
+					<p><strong>Member Since:</strong> ${member.membershipDate}</p>
+					<p><strong>Status:</strong> ${member.status || 'pending'}</p>
+				`;
+				
+				// Render update form
+				document.getElementById('updateForm').innerHTML = `
+					<form id="memberUpdateForm">
+						<div class="field-row">
+							<label>Market</label>
+							<select id="updateMarket">
+								<option value="Governer House / Assembly" ${member.memberMarket === 'Governer House / Assembly' ? 'selected' : ''}>Governer House / Assembly</option>
+								<option value="GS Road" ${member.memberMarket === 'GS Road' ? 'selected' : ''}>GS Road</option>
+								<option value="Civil / Barik" ${member.memberMarket === 'Civil / Barik' ? 'selected' : ''}>Civil / Barik</option>
+								<option value="Dhankheti / Lachumiere" ${member.memberMarket === 'Dhankheti / Lachumiere' ? 'selected' : ''}>Dhankheti / Lachumiere</option>
+								<option value="Laitumkhrah / Fire Brigade" ${member.memberMarket === 'Laitumkhrah / Fire Brigade' ? 'selected' : ''}>Laitumkhrah / Fire Brigade</option>
+								<option value="Iew Mawlong" ${member.memberMarket === 'Iew Mawlong' ? 'selected' : ''}>Iew Mawlong</option>
+								<option value="PB / Khyndai Lad / Quinton Road" ${member.memberMarket === 'PB / Khyndai Lad / Quinton Road' ? 'selected' : ''}>PB / Khyndai Lad / Quinton Road</option>
+								<option value="Jail Road" ${member.memberMarket === 'Jail Road' ? 'selected' : ''}>Jail Road</option>
+								<option value="Laban" ${member.memberMarket === 'Laban' ? 'selected' : ''}>Laban</option>
+								<option value="Lachumiere & Laitumkhrah" ${member.memberMarket === 'Lachumiere & Laitumkhrah' ? 'selected' : ''}>Lachumiere & Laitumkhrah</option>
+								<option value="Lumshatsgni" ${member.memberMarket === 'Lumshatsgni' ? 'selected' : ''}>Lumshatsgni</option>
+								<option value="Malki" ${member.memberMarket === 'Malki' ? 'selected' : ''}>Malki</option>
+								<option value="Motphran" ${member.memberMarket === 'Motphran' ? 'selected' : ''}>Motphran</option>
+								<option value="Polo" ${member.memberMarket === 'Polo' ? 'selected' : ''}>Polo</option>
+								<option value="Wards Lake" ${member.memberMarket === 'Wards Lake' ? 'selected' : ''}>Wards Lake</option>
+							</select>
+						</div>
+						<div class="field-row">
+							<label>Trade Type</label>
+							<input type="text" id="updateTrade" value="${member.memberTrade || ''}" placeholder="Fruits, Vegetables, Clothes...">
+						</div>
+						<div class="field-row">
+							<label>Religion</label>
+							<input type="text" id="updateReligion" value="${member.religion || ''}">
+						</div>
+						<div class="field-row">
+							<label>Caste</label>
+							<input type="text" id="updateCaste" value="${member.caste || ''}">
+						</div>
+						<div class="actions">
+							<button class="btn primary" type="submit">Update Details</button>
+						</div>
+					</form>
+				`;
+				
+				// Add event listener for update form
+				document.getElementById('memberUpdateForm').addEventListener('submit', (e) => {
+					e.preventDefault();
+					const vendors = utils.storage.get(KEYS.VENDORS, []);
+					const memberIndex = vendors.findIndex(v => v.memberPhone === memberPhone);
+					if(memberIndex !== -1) {
+						vendors[memberIndex] = {
+							...vendors[memberIndex],
+							memberMarket: document.getElementById('updateMarket').value,
+							memberTrade: document.getElementById('updateTrade').value,
+							religion: document.getElementById('updateReligion').value,
+							caste: document.getElementById('updateCaste').value,
+							lifecycle: [...(vendors[memberIndex].lifecycle || []), { t: Date.now(), event: 'Details Updated' }]
+						};
+						utils.storage.set(KEYS.VENDORS, vendors);
+						alert('Details updated successfully');
+						renderMyData(); // Re-render to show updated data
+					}
+				});
+			}
+			
+			// Render member's fees
+			const transactions = utils.storage.get(KEYS.TXNS, []);
+			const memberFees = transactions.filter(t => t.type === 'fee' && t.memberId === member?.memberId);
+			utils.tableComponent(document.getElementById('myFees'), [
+				{key: 'amount', label: 'Amount', render: r => utils.formatCurrency(r.amount)},
+				{key: 't', label: 'Date', render: r => new Date(r.t).toLocaleDateString()}
+			], memberFees);
+			
+			// Render member's ledger
+			utils.tableComponent(document.getElementById('myLedger'), [
+				{key: 'type', label: 'Type'},
+				{key: 'amount', label: 'Amount', render: r => utils.formatCurrency(r.amount)},
+				{key: 'note', label: 'Note'},
+				{key: 't', label: 'Date', render: r => new Date(r.t).toLocaleDateString()}
+			], transactions.filter(t => t.memberId === member?.memberId));
+		}
+		
+		// Re-render when settings change
+		const originalSetSettings = utils.setSettings;
+		utils.setSettings = function(settings) {
+			originalSetSettings.call(this, settings);
+			renderMyData();
+		};
+		
+		renderMyData();
+	}
 
 	function navInit(){ document.querySelectorAll('.nav-link').forEach(btn=>{ btn.addEventListener('click',()=>{ document.querySelectorAll('.nav-link').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }); }); const ds=document.getElementById('dataSaverToggle'); if(ds){ const initial=utils.getSettings().dataSaver || (navigator.connection && navigator.connection.saveData) || false; ds.checked=!!initial; utils.setSettings({ dataSaver: !!ds.checked }); ds.addEventListener('change',()=>utils.setSettings({ dataSaver: !!ds.checked })); } let deferredPrompt=null; window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredPrompt=e; document.getElementById('installBtn').style.display='inline-block'; }); document.getElementById('installBtn').addEventListener('click', async()=>{ if(!deferredPrompt){ alert('Add to Home Screen from your browser menu.'); return;} deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; }); }
 	function setupOnlineBanner(){ const b=document.getElementById('offlineBanner'); if(!b) return; function update(){ b.hidden = navigator.onLine; } window.addEventListener('online', update); window.addEventListener('offline', update); update(); }
-	function startPublicTicker(){ setInterval(()=>{ const gdp=analyticsModule.currentGDP(); document.getElementById('publicGDP').textContent=utils.formatCurrency(gdp); },4000); }
 
-	document.addEventListener('DOMContentLoaded', ()=>{ navInit(); setupOnlineBanner(); authModule.init(); adminModule.init(); hrModule.init(); financeModule.init(); analyticsModule.init(); salesDiaryModule.init(); commsModule.init(); publicFiltersInit(); myDataInit(); gateByRole(); startPublicTicker(); });
+	document.addEventListener('DOMContentLoaded', ()=>{ navInit(); setupOnlineBanner(); authModule.init(); adminModule.init(); hrModule.init(); financeModule.init(); activitiesModule.init(); commsModule.init(); memberRegistrationModule.init(); memberCommunicationsModule.init(); publicFiltersInit(); myDataInit(); gateByRole(); });
 })();

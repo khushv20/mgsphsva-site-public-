@@ -1,7 +1,7 @@
 {
 	"name": "MGSPHSVA — Meghalaya Street Vendors",
 	"short_name": "MGSPHSVA",
-	"start_url": "/index.html",
+	"start_url": "./index.html",
 	"display": "standalone",
 	"background_color": "#0a2438",
 	"theme_color": "#0e4a7c",

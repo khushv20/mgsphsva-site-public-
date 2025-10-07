@@ -116,14 +116,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 .chart { width: 100%; min-height: 200px; border: 1px dashed rgba(255,255,255,.15); border-radius: 12px; display: grid; place-items: center; }
 .metric { font-size: 2rem; font-weight: 700; }
 
-/* Numpad */
-.numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
-.numpad button { padding: 1rem; font-size: 1.2rem; border-radius: 12px; }
-
-/* Icons grid */
-.icon-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: .5rem; }
-.icon-btn { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: .7rem; display: grid; place-items: center; cursor: pointer; }
-.icon-btn svg { width: 36px; height: 36px; }
 
 /* Modal */
 .modal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.5); backdrop-filter: blur(4px); }
@@ -133,6 +125,22 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 
 /* Footer */
 .footer { text-align: center; color: var(--muted); padding: 2rem 1rem; border-top: 1px solid rgba(255,255,255,.06); margin-top: 2rem; }
+
+/* Status indicators */
+.status-pending { color: var(--muted); }
+.status-active { color: var(--success); }
+.status-paused { color: #ffa500; }
+
+/* Admin controls */
+.admin-controls { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+
+/* File upload */
+input[type="file"] { display: none; }
+label.btn { cursor: pointer; }
+
+/* List styling */
+ul { padding-left: 1rem; }
+li { margin-bottom: .5rem; }
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
@@ -144,5 +152,4 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 	.grid-2 { grid-template-columns: 1fr; }
 	.grid-3 { grid-template-columns: 1fr; }
 	.grid-4 { grid-template-columns: 1fr 1fr; }
-	.icon-grid { grid-template-columns: repeat(4, 1fr); }
 }
