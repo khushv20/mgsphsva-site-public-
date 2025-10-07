@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<title>MGSPHSVA — Meghalaya Street Vendors</title>
+	<meta name="description" content="MGSPHSVA tools for Meghalaya street vendors: register members, track finance, analytics, and sales diary.">
+	<link rel="stylesheet" href="styles.css">
+	<link rel="manifest" href="manifest.webmanifest">
+	<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+	<meta name="theme-color" content="#0a3d62">
+</head>
+<body>
+	<header class="navbar" role="banner">
+		<div class="nav-left">
+			<img src="logo.svg" alt="MGSPHSVA" style="height:28px; width:auto; vertical-align:middle; margin-right:.5rem;">
+			<a href="#home" class="brand">MGSPHSVA</a>
+		</div>
+		<nav class="nav-right" role="navigation" aria-label="Primary">
+			<button class="nav-link" data-nav="home">Home</button>
+			<button class="nav-link" data-nav="hr">Members</button>
+			<button class="nav-link" data-nav="finance" data-role="admin">Finance</button>
+			<button class="nav-link" data-nav="activities" data-role="admin">Activities</button>
+			<button class="nav-link" data-nav="comms" data-role="admin">Communications</button>
+			<button class="nav-link" data-nav="public">Public</button>
+			<button class="nav-link" data-nav="my" data-role="member">My Data</button>
+			<button class="nav-link" data-nav="register" data-role="member">Register</button>
+			<button class="nav-link" data-nav="communications" data-role="member">Communications</button>
+			<label class="switch data-saver"><input type="checkbox" id="dataSaverToggle"><span>Data Saver</span></label>
+			<button class="nav-link" id="adminLoginBtn">Admin Login</button>
+			<button class="nav-link" id="memberLoginBtn">Member Login</button>
+		</nav>
+	</header>
+
+	<div id="offlineBanner" class="offline-banner" hidden>
+		<strong>Offline:</strong> Changes will be saved on your phone and sync later.
+	</div>
+
+	<main id="home" class="section active" tabindex="-1">
+		<section class="hero">
+			<h1>Welcome to MGSPHSVA</h1>
+			<p class="subhead">Meghalaya Street Vendors Association - Digital Platform</p>
+			<div class="cta-row">
+				<button class="btn primary" data-open-auth>Member Login</button>
+				<button class="btn outline" id="adminLoginBtn">Admin Login</button>
+			</div>
+			<div class="cta-row">
+				<button class="btn outline" data-scroll-to="public">View Public Dashboard</button>
+			</div>
+			<div class="install-cta">
+				<button class="btn install" id="installBtn">Download App</button>
+				<small>No Play Store needed. Works offline.</small>
+			</div>
+		</section>
+	</main>
+
+	<section id="hr" class="section">
+		<h2>Human Resource Management</h2>
+		<p class="muted">Register members with photo, verify identities, edit or delete (admin).</p>
+		<div class="card-grid">
+			<div class="card">
+				<h3>Register New Member</h3>
+				<form id="memberForm" novalidate>
+					<div class="field-row">
+						<label>Unique ID</label>
+						<input type="text" id="memberId" readonly>
+					</div>
+					<div class="field-row">
+						<label>Full Name</label>
+						<input type="text" id="memberName" required autocomplete="name">
+						<span class="error" data-error-for="memberName"></span>
+					</div>
+					<div class="field-row">
+						<label>Phone</label>
+						<input type="tel" id="memberPhone" inputmode="tel" pattern="[0-9]{10}" placeholder="10-digit" required>
+						<span class="error" data-error-for="memberPhone"></span>
+					</div>
+					<div class="field-row">
+						<label>Market</label>
+						<select id="memberMarket" required>
+							<option value="">Select market</option>
+							<option>Governer House / Assembly</option>
+							<option>GS Road</option>
+							<option>Civil / Barik</option>
+							<option>Dhankheti / Lachumiere</option>
+							<option>Laitumkhrah / Fire Brigade</option>
+							<option>Iew Mawlong</option>
+							<option>PB / Khyndai Lad / Quinton Road</option>
+							<option>Jail Road</option>
+							<option>Laban</option>
+							<option>Lachumiere & Laitumkhrah</option>
+							<option>Lumshatsgni</option>
+							<option>Malki</option>
+							<option>Motphran</option>
+							<option>Polo</option>
+							<option>Wards Lake</option>
+						</select>
+						<span class="error" data-error-for="memberMarket"></span>
+					</div>
+					<div class="field-row">
+						<label>Trade Type</label>
+						<input type="text" id="memberTrade" placeholder="Fruits, Vegetables, Clothes..." required autocomplete="organization-title">
+						<span class="error" data-error-for="memberTrade"></span>
+					</div>
+					<div class="field-row grid-2">
+						<div>
+							<label>Vending Since</label>
+							<input type="date" id="vendingSince" required>
+							<span class="error" data-error-for="vendingSince"></span>
+						</div>
+						<div>
+							<label>Membership Date</label>
+							<input type="date" id="membershipDate" required>
+							<span class="error" data-error-for="membershipDate"></span>
+						</div>
+					</div>
+					<div class="field-row grid-2">
+						<div>
+							<label>Religion</label>
+							<input type="text" id="religion" autocomplete="off">
+						</div>
+						<div>
+							<label>Caste</label>
+							<input type="text" id="caste" autocomplete="off">
+						</div>
+					</div>
+					<div class="field-row">
+						<label>Photo</label>
+						<div class="camera">
+							<video id="cameraPreview" autoplay playsinline></video>
+							<canvas id="photoCanvas" class="hidden"></canvas>
+							<div class="camera-controls">
+								<button type="button" class="btn small" id="startCamera">Open Camera</button>
+								<button type="button" class="btn small" id="capturePhoto">Capture</button>
+								<label class="btn small outline">
+									Upload
+									<input type="file" id="photoUpload" accept="image/*" capture="environment" hidden>
+								</label>
+							</div>
+							<img id="photoPreview" alt="Member photo preview" loading="lazy"/>
+						</div>
+					</div>
+					<div class="actions">
+						<button class="btn" type="reset" data-clear-form>Clear</button>
+						<button class="btn primary" type="submit">Add Member</button>
+					</div>
+				</form>
+			</div>
+			<div class="card">
+				<h3>Members</h3>
+				<div id="membersTable"></div>
+			</div>
+			<div class="card">
+				<h3>Admin Panel</h3>
+				<div class="admin-controls">
+					<button class="btn small" id="verifySelected" disabled>Verify Selected</button>
+					<button class="btn small" id="acceptSelected" disabled>Accept Selected</button>
+					<button class="btn small outline" id="pauseSelected" disabled>Pause Selected</button>
+					<button class="btn small outline" id="removeSelected" disabled>Remove Selected</button>
+					<button class="btn small outline" id="exportMembers" disabled>Export CSV</button>
+					<small id="adminStatus" class="muted"></small>
+				</div>
+				<div class="field-row">
+					<label class="btn small outline">
+						Upload Member List (CSV)
+						<input type="file" id="uploadMembers" accept=".csv" hidden>
+					</label>
+				</div>
+				<ul id="memberTimeline" class="timeline"></ul>
+			</div>
+		</div>
+	</section>
+
+	<section id="finance" class="section">
+		<h2>Financial Management</h2>
+		<p class="muted">Transparent ledger and member fees. Admin only.</p>
+		<div class="card-grid">
+			<div class="card">
+				<h3>Union Ledger</h3>
+				<form id="ledgerForm" class="grid-3" novalidate>
+					<select id="txnType" required>
+						<option value="">Type</option>
+						<option value="receipt">Receipt</option>
+						<option value="expenditure">Expenditure</option>
+					</select>
+					<input type="number" id="txnAmount" placeholder="Amount" min="1" required inputmode="numeric">
+					<input type="text" id="txnNote" placeholder="Note" required>
+					<button class="btn primary" type="submit">Add</button>
+					<span class="error" data-error-for="ledger"></span>
+				</form>
+				<div id="ledgerTable"></div>
+			</div>
+			<div class="card">
+				<h3>Member Fees</h3>
+				<div class="field-row">
+					<label class="switch"><input type="checkbox" id="publicFees"><span>Public Transparency</span></label>
+				</div>
+				<form id="feesForm" class="grid-3" novalidate>
+					<input type="text" id="feeMemberId" placeholder="Member ID" required inputmode="text" autocomplete="off">
+					<input type="number" id="feeAmount" placeholder="Amount" min="1" required inputmode="numeric">
+					<button class="btn" type="submit">Record Fee</button>
+				</form>
+				<div id="feesTable"></div>
+			</div>
+			<div class="card">
+				<h3>Finance Overview</h3>
+				<div class="chart" id="financeChart" aria-label="Receipts vs Expenditures chart"></div>
+			</div>
+		</div>
+	</section>
+
+	<section id="activities" class="section">
+		<h2>Union Activities (Admin)</h2>
+		<p class="muted">Record union activities and generate annual reports.</p>
+		<div class="card-grid">
+			<div class="card">
+				<h3>Record Activity</h3>
+				<form id="activityForm" novalidate>
+					<div class="field-row">
+						<label>Activity Title</label>
+						<input type="text" id="activityTitle" required>
+					</div>
+					<div class="field-row">
+						<label>Activity Type</label>
+						<select id="activityType" required>
+							<option value="">Select type</option>
+							<option value="meeting">Meeting</option>
+							<option value="training">Training</option>
+							<option value="event">Event</option>
+							<option value="campaign">Campaign</option>
+							<option value="other">Other</option>
+						</select>
+					</div>
+					<div class="field-row">
+						<label>Date</label>
+						<input type="date" id="activityDate" required>
+					</div>
+					<div class="field-row">
+						<label>Description</label>
+						<textarea id="activityDescription" rows="3" required></textarea>
+					</div>
+					<div class="field-row">
+						<label>Participants Count</label>
+						<input type="number" id="activityParticipants" min="0" required>
+					</div>
+					<div class="actions">
+						<button class="btn" type="reset">Clear</button>
+						<button class="btn primary" type="submit">Record Activity</button>
+					</div>
+				</form>
+			</div>
+			<div class="card">
+				<h3>Activities List</h3>
+				<div id="activitiesTable"></div>
+			</div>
+			<div class="card">
+				<h3>Annual Report</h3>
+				<div class="field-row">
+					<label>Select Year</label>
+					<select id="reportYear">
+						<option value="2024">2024</option>
+						<option value="2023">2023</option>
+						<option value="2022">2022</option>
+					</select>
+				</div>
+				<div class="actions">
+					<button class="btn primary" id="generateReport">Generate Annual Report</button>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section id="comms" class="section">
+		<h2>Communications (Admin)</h2>
+		<p class="muted">Draft a message and open WhatsApp to send.</p>
+		<div class="card-grid">
+			<div class="card">
+				<h3>Compose</h3>
+				<form id="waForm" class="grid-3" novalidate>
+					<textarea id="waText" rows="3" placeholder="Type your update..." required></textarea>
+					<input type="text" id="waGroup" placeholder="Group name or tag" required>
+					<button class="btn primary" type="submit">Open WhatsApp</button>
+				</form>
+			</div>
+			<div class="card">
+				<h3>Broadcast</h3>
+				<div id="broadcastList"></div>
+			</div>
+		</div>
+	</section>
+
+	<section id="public" class="section">
+		<h2>Public Dashboard</h2>
+		<p class="muted">Search by market or name to see registered vendors. This is the only section accessible without login.</p>
+		<div class="card-grid">
+			<div class="card">
+				<h3>Find Vendors</h3>
+				<div class="grid-3">
+					<select id="publicMarket">
+						<option value="">All Markets</option>
+						<option>Governer House / Assembly</option>
+						<option>GS Road</option>
+						<option>Civil / Barik</option>
+						<option>Dhankheti / Lachumiere</option>
+						<option>Laitumkhrah / Fire Brigade</option>
+						<option>Iew Mawlong</option>
+						<option>PB / Khyndai Lad / Quinton Road</option>
+						<option>Jail Road</option>
+						<option>Laban</option>
+						<option>Lachumiere & Laitumkhrah</option>
+						<option>Lumshatsgni</option>
+						<option>Malki</option>
+						<option>Motphran</option>
+						<option>Polo</option>
+						<option>Wards Lake</option>
+					</select>
+					<input type="text" id="publicSearch" placeholder="Search name">
+					<button class="btn" id="publicFilterBtn">Show</button>
+				</div>
+				<div id="publicList"></div>
+			</div>
+			<div class="card">
+				<h3>About MGSPHSVA</h3>
+				<p>The Meghalaya Street Vendors Association (MGSPHSVA) is dedicated to supporting and organizing street vendors across Meghalaya. Our digital platform helps manage memberships, finances, and communications efficiently.</p>
+				<p><strong>Features:</strong></p>
+				<ul>
+					<li>Member registration and management</li>
+					<li>Financial tracking and transparency</li>
+					<li>Union activities and communications</li>
+					<li>Certificate generation</li>
+					<li>Annual reporting</li>
+				</ul>
+			</div>
+		</div>
+		<div class="cta-row center">
+			<button class="btn primary" data-open-auth>Become a Member</button>
+			<button class="btn outline" id="shareBtn">Share</button>
+		</div>
+	</section>
+
+	<section id="my" class="section">
+		<h2>My Data</h2>
+		<p class="muted">Signed-in members can view their profile, fees, and financial ledger.</p>
+		<div class="card-grid">
+			<div class="card"><h3>Profile</h3><div id="myProfile"></div></div>
+			<div class="card"><h3>Update Details</h3><div id="updateForm"></div></div>
+			<div class="card"><h3>My Fees</h3><div id="myFees"></div></div>
+			<div class="card"><h3>My Financial Ledger</h3><div id="myLedger"></div></div>
+		</div>
+	</section>
+
+	<section id="register" class="section">
+		<h2>Member Registration</h2>
+		<p class="muted">Register as a new member of MGSPHSVA.</p>
+		<div class="card-grid">
+			<div class="card">
+				<h3>Registration Form</h3>
+				<form id="memberRegistrationForm" novalidate>
+					<div class="field-row">
+						<label>Full Name</label>
+						<input type="text" id="regMemberName" required autocomplete="name">
+						<span class="error" data-error-for="regMemberName"></span>
+					</div>
+					<div class="field-row">
+						<label>Phone Number</label>
+						<input type="tel" id="regMemberPhone" inputmode="tel" pattern="[0-9]{10}" placeholder="10-digit" required>
+						<span class="error" data-error-for="regMemberPhone"></span>
+					</div>
+					<div class="field-row">
+						<label>Market</label>
+						<select id="regMemberMarket" required>
+							<option value="">Select market</option>
+							<option>Governer House / Assembly</option>
+							<option>GS Road</option>
+							<option>Civil / Barik</option>
+							<option>Dhankheti / Lachumiere</option>
+							<option>Laitumkhrah / Fire Brigade</option>
+							<option>Iew Mawlong</option>
+							<option>PB / Khyndai Lad / Quinton Road</option>
+							<option>Jail Road</option>
+							<option>Laban</option>
+							<option>Lachumiere & Laitumkhrah</option>
+							<option>Lumshatsgni</option>
+							<option>Malki</option>
+							<option>Motphran</option>
+							<option>Polo</option>
+							<option>Wards Lake</option>
+						</select>
+						<span class="error" data-error-for="regMemberMarket"></span>
+					</div>
+					<div class="field-row">
+						<label>Trade Type</label>
+						<input type="text" id="regMemberTrade" placeholder="Fruits, Vegetables, Clothes..." required autocomplete="organization-title">
+						<span class="error" data-error-for="regMemberTrade"></span>
+					</div>
+					<div class="field-row grid-2">
+						<div>
+							<label>Vending Since</label>
+							<input type="date" id="regVendingSince" required>
+							<span class="error" data-error-for="regVendingSince"></span>
+						</div>
+						<div>
+							<label>Membership Date</label>
+							<input type="date" id="regMembershipDate" required>
+							<span class="error" data-error-for="regMembershipDate"></span>
+						</div>
+					</div>
+					<div class="field-row grid-2">
+						<div>
+							<label>Religion</label>
+							<input type="text" id="regReligion" autocomplete="off">
+						</div>
+						<div>
+							<label>Caste</label>
+							<input type="text" id="regCaste" autocomplete="off">
+						</div>
+					</div>
+					<div class="actions">
+						<button class="btn" type="reset">Clear</button>
+						<button class="btn primary" type="submit">Submit Registration</button>
+					</div>
+				</form>
+			</div>
+			<div class="card">
+				<h3>Registration Status</h3>
+				<div id="registrationStatus"></div>
+			</div>
+		</div>
+	</section>
+
+	<section id="communications" class="section">
+		<h2>Union Communications</h2>
+		<p class="muted">View union announcements and communications.</p>
+		<div class="card-grid">
+			<div class="card">
+				<h3>Recent Communications</h3>
+				<div id="communicationsList"></div>
+			</div>
+			<div class="card">
+				<h3>Download Certificate</h3>
+				<p>Download your membership certificate.</p>
+				<button class="btn primary" id="downloadMyCertificate">Download Certificate</button>
+			</div>
+		</div>
+	</section>
+
+	<!-- Auth Modal -->
+	<div class="modal" id="authModal" aria-hidden="true" role="dialog" aria-labelledby="authTitle">
+		<div class="modal-content">
+			<h3 id="authTitle">Sign in with OTP</h3>
+			<form id="authForm" novalidate>
+				<input type="tel" id="phone" inputmode="tel" placeholder="Phone Number" pattern="[0-9]{10}" required autocomplete="tel">
+				<span class="error" data-error-for="phone"></span>
+				<div class="actions">
+					<button type="button" class="btn" id="sendOtp">Send OTP</button>
+					<input type="text" id="otp" placeholder="Enter OTP" pattern="[0-9]{4}" required inputmode="numeric" autocomplete="one-time-code">
+					<button type="submit" class="btn primary">Verify</button>
+				</div>
+			</form>
+			<button class="modal-close" data-close-modal>&times;</button>
+		</div>
+	</div>
+
+	<footer class="footer">
+		<p><button class="btn small outline" data-open-auth>Become a member</button></p>
+	</footer>
+
+	<script src="app.js" defer></script>
+	<script>
+		if (location.protocol === 'http:' || location.protocol === 'https:') {
+			if ('serviceWorker' in navigator) {
+				navigator.serviceWorker.register('sw.js').catch(console.warn);
+			}
+		} else {
+			console.warn('Service worker disabled on file://. Serve over http to enable offline.');
+		}
+	</script>
+</body>
+</html>
